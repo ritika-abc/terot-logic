@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full 78 Tarot Card Reading - login for terot</title>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f0f0f0; margin:0; padding:0; }
+    h1 { margin-top: 20px; }
+    #controls { margin: 20px 0; }
+    #cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; }
+    .card { width: 80px; height: 120px; background: #333; color: #fff; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:5px; perspective:1000px; position:relative; user-select:none; }
+    .card-inner { position:absolute; width:100%; height:100%; transition: transform 0.6s; transform-style: preserve-3d; }
+    .card.flipped .card-inner { transform: rotateY(180deg); }
+    .card-front, .card-back { position:absolute; width:100%; height:100%; backface-visibility:hidden; display:flex; align-items:center; justify-content:center; border-radius:5px; font-size:12px; padding:5px; box-sizing:border-box; }
+    .card-front { background: #444; }
+    .card-back { background: #fff; color:#000; transform: rotateY(180deg); font-size:11px; flex-direction: column; }
+    #reading { max-width: 800px; margin: 0 auto; background: #fff; padding: 15px; border-radius: 5px; text-align: left; }
+    @media (max-width: 600px) { .card { width:60px; height:90px; font-size:10px; } }
+</style>
+</head>
+<body>
+
+<h1>Full 78 Tarot Card Reading</h1>
+
+<div id="controls">
+    <button id="shuffle">Shuffle Cards</button>
+    <label>Choose Number of Cards:
+        <input type="number" id="numCards" min="1" max="10" value="3">
+    </label>
+    <button id="showReading">Show My Reading</button>
+</div>
+
+<div id="cards"></div>
+
+<div id="reading"></div>
+
+<script>
+// Full 78-card Tarot deck
+const tarotDeck = [
+    // Major Arcana (22 cards)
+    {name:"The Fool", meaning:"New beginnings, spontaneity, adventure"},
+    {name:"The Magician", meaning:"Manifestation, resourcefulness, power"},
+    {name:"The High Priestess", meaning:"Intuition, secrets, wisdom"},
+    {name:"The Empress", meaning:"Fertility, abundance, nurturing"},
+    {name:"The Emperor", meaning:"Authority, structure, control"},
+    {name:"The Hierophant", meaning:"Tradition, conformity, morality"},
+    {name:"The Lovers", meaning:"Love, harmony, relationships"},
+    {name:"The Chariot", meaning:"Victory, willpower, determination"},
+    {name:"Strength", meaning:"Courage, patience, compassion"},
+    {name:"The Hermit", meaning:"Introspection, solitude, guidance"},
+    {name:"Wheel of Fortune", meaning:"Cycles, change, destiny"},
+    {name:"Justice", meaning:"Fairness, truth, law"},
+    {name:"The Hanged Man", meaning:"Pause, surrender, perspective"},
+    {name:"Death", meaning:"Endings, transformation, transition"},
+    {name:"Temperance", meaning:"Balance, moderation, patience"},
+    {name:"The Devil", meaning:"Bondage, materialism, temptation"},
+    {name:"The Tower", meaning:"Sudden change, upheaval, chaos"},
+    {name:"The Star", meaning:"Hope, inspiration, serenity"},
+    {name:"The Moon", meaning:"Illusion, fear, anxiety"},
+    {name:"The Sun", meaning:"Success, vitality, joy"},
+    {name:"Judgement", meaning:"Reflection, reckoning, awakening"},
+    {name:"The World", meaning:"Completion, achievement, fulfillment"},
+
+    // Minor Arcana (56 cards)
+    // Wands (Ace to King)
+    {name:"Ace of Wands", meaning:"Inspiration, potential, beginnings"},
+    {name:"Two of Wands", meaning:"Planning, decisions, progress"},
+    {name:"Three of Wands", meaning:"Expansion, foresight, growth"},
+    {name:"Four of Wands", meaning:"Celebration, harmony, home"},
+    {name:"Five of Wands", meaning:"Conflict, competition, challenge"},
+    {name:"Six of Wands", meaning:"Victory, recognition, success"},
+    {name:"Seven of Wands", meaning:"Defiance, perseverance, challenge"},
+    {name:"Eight of Wands", meaning:"Movement, speed, action"},
+    {name:"Nine of Wands", meaning:"Resilience, persistence, stamina"},
+    {name:"Ten of Wands", meaning:"Burden, responsibility, stress"},
+    {name:"Page of Wands", meaning:"Exploration, enthusiasm, discovery"},
+    {name:"Knight of Wands", meaning:"Action, adventure, impulsiveness"},
+    {name:"Queen of Wands", meaning:"Confidence, courage, determination"},
+    {name:"King of Wands", meaning:"Leadership, vision, honor"},
+
+    // Cups (Ace to King)
+    {name:"Ace of Cups", meaning:"Love, new relationships, emotions"},
+    {name:"Two of Cups", meaning:"Partnership, harmony, connection"},
+    {name:"Three of Cups", meaning:"Friendship, celebration, community"},
+    {name:"Four of Cups", meaning:"Contemplation, apathy, reevaluation"},
+    {name:"Five of Cups", meaning:"Loss, regret, disappointment"},
+    {name:"Six of Cups", meaning:"Nostalgia, memories, childhood"},
+    {name:"Seven of Cups", meaning:"Choices, imagination, illusion"},
+    {name:"Eight of Cups", meaning:"Walking away, introspection, leaving behind"},
+    {name:"Nine of Cups", meaning:"Contentment, wishes fulfilled, satisfaction"},
+    {name:"Ten of Cups", meaning:"Happiness, family, harmony"},
+    {name:"Page of Cups", meaning:"Curiosity, creative beginnings, intuition"},
+    {name:"Knight of Cups", meaning:"Romantic, charm, idealism"},
+    {name:"Queen of Cups", meaning:"Compassion, caring, sensitivity"},
+    {name:"King of Cups", meaning:"Emotional balance, diplomacy, wisdom"},
+
+    // Swords (Ace to King)
+    {name:"Ace of Swords", meaning:"Clarity, new ideas, breakthrough"},
+    {name:"Two of Swords", meaning:"Indecision, stalemate, choices"},
+    {name:"Three of Swords", meaning:"Heartbreak, sorrow, grief"},
+    {name:"Four of Swords", meaning:"Rest, recovery, contemplation"},
+    {name:"Five of Swords", meaning:"Conflict, tension, defeat"},
+    {name:"Six of Swords", meaning:"Transition, moving on, journey"},
+    {name:"Seven of Swords", meaning:"Strategy, deception, cunning"},
+    {name:"Eight of Swords", meaning:"Restriction, limitation, fear"},
+    {name:"Nine of Swords", meaning:"Anxiety, nightmares, worry"},
+    {name:"Ten of Swords", meaning:"Betrayal, endings, loss"},
+    {name:"Page of Swords", meaning:"Curiosity, vigilance, ideas"},
+    {name:"Knight of Swords", meaning:"Action, impulsiveness, ambition"},
+    {name:"Queen of Swords", meaning:"Independence, perception, clarity"},
+    {name:"King of Swords", meaning:"Intellect, authority, truth"},
+
+    // Pentacles (Ace to King)
+    {name:"Ace of Pentacles", meaning:"New beginnings, prosperity, opportunity"},
+    {name:"Two of Pentacles", meaning:"Balance, adaptability, time management"},
+    {name:"Three of Pentacles", meaning:"Collaboration, skill, teamwork"},
+    {name:"Four of Pentacles", meaning:"Security, control, possessiveness"},
+    {name:"Five of Pentacles", meaning:"Hardship, insecurity, struggle"},
+    {name:"Six of Pentacles", meaning:"Generosity, sharing, support"},
+    {name:"Seven of Pentacles", meaning:"Patience, long-term view, assessment"},
+    {name:"Eight of Pentacles", meaning:"Skill development, diligence, mastery"},
+    {name:"Nine of Pentacles", meaning:"Independence, wealth, self-sufficiency"},
+    {name:"Ten of Pentacles", meaning:"Legacy, family, long-term success"},
+    {name:"Page of Pentacles", meaning:"Opportunity, learning, diligence"},
+    {name:"Knight of Pentacles", meaning:"Practicality, responsibility, routine"},
+    {name:"Queen of Pentacles", meaning:"Nurturing, practicality, resourcefulness"},
+    {name:"King of Pentacles", meaning:"Abundance, leadership, security"}
+];
+
+// Shuffle and assign numbers
+function shuffleDeck(deck) {
+    let shuffled = [...deck];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    shuffled = shuffled.map((card, index) => ({
+        ...card,
+        number: index + 1,
+        reversed: Math.random() < 0.5
+    }));
+    return shuffled;
+}
+
+// Display cards
+function displayCards(deck, num) {
+    $('#cards').empty();
+    for (let i = 0; i < num; i++) {
+        const card = deck[i];
+        const $card = $(`
+            <div class="card">
+                <div class="card-inner">
+                    <div class="card-front">#${card.number}</div>
+                    <div class="card-back">
+                        <strong>${card.name}${card.reversed ? " (Reversed)" : ""}</strong>
+                        <br>${card.meaning}
+                    </div>
+                </div>
+            </div>
+        `);
+        $('#cards').append($card);
+    }
+
+    $('.card').click(function(){
+        $(this).toggleClass('flipped');
+        $(this).toggleClass('selected');
+    });
+}
+
+let currentDeck = [];
+
+$('#shuffle').click(function(){
+    const num = parseInt($('#numCards').val());
+    if(num < 1 || num > 78){
+        alert("Choose between 1 and 78 cards");
+        return;
+    }
+    currentDeck = shuffleDeck(tarotDeck);
+    displayCards(currentDeck, num);
+    $('#reading').empty();
+});
+
+$('#showReading').click(function(){
+    const selectedCards = [];
+    $('#cards .selected').each(function(){
+        const number = parseInt($(this).find('.card-front').text().replace('#',''));
+        const card = currentDeck.find(c => c.number === number);
+        selectedCards.push(card);
+    });
+    if(selectedCards.length === 0){
+        alert("Please select at least one card for your reading!");
+        return;
+    }
+    let html = "<h2>Your Tarot Reading:</h2>";
+    selectedCards.forEach((c,i)=>{
+        html += `<p><strong>Card ${i+1} (#${c.number}):</strong> ${c.name}${c.reversed ? " (Reversed)" : ""}<br>${c.meaning}</p>`;
+    });
+    $('#reading').html(html);
+});
+</script>
+
+</body>
+</html>
