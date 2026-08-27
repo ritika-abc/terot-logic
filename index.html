@@ -193,7 +193,7 @@ $('#showReading').click(function(){
         alert("Please select at least one card for your reading!");
         return;
     }
-    let html = "<h2>Your Tarot Reading:</h2>";
+    let html = "<h2>--</h2>";
     selectedCards.forEach((c,i)=>{
         html += `<p><strong>Card ${i+1} (#${c.number}):</strong> ${c.name}${c.reversed ? " (Reversed)" : ""}<br>${c.meaning}</p>`;
     });
